@@ -2,7 +2,7 @@
 
 Se crea un dispositivo nuevo en ESPHome Builder de Home Assistant y se flashea por USB con el YAML.
 
-Pasos a seguir:
+**<ins>[FLASHEAR ESP32-C6 COMO DISPOSITIVO ZIGBEE]</ins>**
 
 En ESPHome Builder se pulsa en New Device.  Saltará el asistente. Se selecciona Empty configuration. Un asistente normal añadiría wifi:, api: y ota:, pero al ser un dispositivo zigbee no es necesario.
 
