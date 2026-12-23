@@ -1,5 +1,17 @@
 # fingerprint-zigbee
 
+**<ins>[MATERIAL NECESARIO]</ins>**
+
+1.- ESP32-C6
+
+2.- R503 Fingerprint reader
+
+**<ins>[ESQUEMA DE CABLEADO]</ins>**
+
+![ESQUEMA DE CABLEADO](ESQUEMA-FINGERPRINT.jpg)
+
+El ESP32-C6 debe estar flasheado con [este YAML](fingerprint-zigbee.yaml) siguiendo las instrucciones que se indican más abajo.
+
 Se crea un dispositivo nuevo en ESPHome Builder de Home Assistant y se flashea por USB con el YAML.
 
 **<ins>[FLASHEAR ESP32-C6 COMO DISPOSITIVO ZIGBEE]</ins>**
