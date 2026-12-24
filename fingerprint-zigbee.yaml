@@ -1,0 +1,170 @@
+esphome:
+  name: fingerprint-zigbee
+  friendly_name: Fingerprint-zigbee
+  on_boot:
+    - priority: 1000
+      then:
+        - output.turn_off: rf_pwr
+        - output.turn_on: rf_sel
+    - priority: -100
+      then:
+        - lambda: id(enroll_mode).publish_state(false);
+
+esp32:
+  board: esp32-c6-devkitc-1
+  framework:
+    type: esp-idf
+
+logger:
+
+zigbee:
+
+output:
+  - platform: gpio
+    id: rf_pwr
+    pin: GPIO3
+  - platform: gpio
+    id: rf_sel
+    pin: GPIO14
+
+# IMPORTANTE: no cambies el orden de esta lista (Z2M asigna nombres por posicion)
+binary_sensor:
+  - platform: fingerprint_grow
+    id: fingerprint_enrolling
+    name: "Acquiring fingerprint"
+  - platform: template
+    id: fp_matched
+    name: "Fingerprint OK"
+  - platform: template
+    id: fp_unmatched
+    name: "Fingerprint Not Recognized"
+  - platform: template
+    id: fp_enrolled
+    name: "Fingerprint Registered"
+  - platform: template
+    id: fp_user1
+    name: "Fingerprint Usuario1"
+  - platform: template
+    id: fp_user2
+    name: "Fingerprint Usuario2"
+  - platform: template
+    id: fp_user3
+    name: "Fingerprint Usuario3"
+  - platform: template
+    id: fp_user4
+    name: "Fingerprint Usuario4"
+
+sensor:
+  - platform: fingerprint_grow
+    fingerprint_count:
+      id: fp_count
+      name: "Fingerprint count x10"
+      filters:
+        - multiply: 10
+    last_finger_id:
+      name: "Last fingerprint ID"
+    last_confidence:
+      name: "Reliability of last fingerprint"
+    status:
+      name: "Reader status"
+
+number:
+  - platform: template
+    id: finger_slot
+    name: "Fingerprint slot"
+    min_value: 1
+    max_value: 200
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: 1
+
+switch:
+  - platform: template
+    id: enroll_mode
+    name: "Enroll"
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    turn_on_action:
+      - fingerprint_grow.enroll:
+          finger_id: !lambda 'return (int) id(finger_slot).state;'
+          num_scans: 2
+    turn_off_action:
+      - fingerprint_grow.cancel_enroll:
+
+  - platform: template
+    id: delete_one
+    name: "Delete fingerprint"
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    turn_on_action:
+      - fingerprint_grow.delete:
+          finger_id: !lambda 'return (int) id(finger_slot).state;'
+      - delay: 500ms
+      - lambda: id(delete_one).publish_state(false);
+
+  - platform: template
+    id: delete_all
+    name: "Delete all fingerprints"
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    turn_on_action:
+      - fingerprint_grow.delete_all:
+      - delay: 500ms
+      - lambda: id(delete_all).publish_state(false);
+
+uart:
+  - id: fingerprint_uart
+    rx_pin: 17
+    tx_pin: 16
+    baud_rate: 57600
+
+fingerprint_grow:
+  sensing_pin: 2
+  uart_id: fingerprint_uart
+  on_finger_scan_matched:
+    - lambda: |-
+        if (finger_id == 1) id(fp_user1).publish_state(true);
+        else if (finger_id == 2) id(fp_user2).publish_state(true);
+        else if (finger_id == 3) id(fp_user3).publish_state(true);
+        else if (finger_id == 4) id(fp_user4).publish_state(true);
+    - binary_sensor.template.publish: {id: fp_matched, state: true}
+    - fingerprint_grow.aura_led_control:
+        state: BREATHING
+        speed: 200
+        color: BLUE
+        count: 1
+    - delay: 1000ms
+    - lambda: |-
+        id(fp_user1).publish_state(false);
+        id(fp_user2).publish_state(false);
+        id(fp_user3).publish_state(false);
+        id(fp_user4).publish_state(false);
+    - binary_sensor.template.publish: {id: fp_matched, state: false}
+  on_finger_scan_unmatched:
+    - binary_sensor.template.publish: {id: fp_unmatched, state: true}
+    - fingerprint_grow.aura_led_control:
+        state: FLASHING
+        speed: 25
+        color: RED
+        count: 1
+    - delay: 1000ms
+    - binary_sensor.template.publish: {id: fp_unmatched, state: false}
+  on_enrollment_scan:
+    - fingerprint_grow.aura_led_control:
+        state: FLASHING
+        speed: 25
+        color: BLUE
+        count: 2
+  on_enrollment_done:
+    - lambda: id(enroll_mode).publish_state(false);
+    - binary_sensor.template.publish: {id: fp_enrolled, state: true}
+    - delay: 1000ms
+    - binary_sensor.template.publish: {id: fp_enrolled, state: false}
+  on_enrollment_failed:
+    - lambda: id(enroll_mode).publish_state(false);
+    - fingerprint_grow.aura_led_control:
+        state: FLASHING
+        speed: 25
+        color: RED
+        count: 3
